@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="fr"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Câblage TripleLock</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout : fiche technique d'atelier — une colonne large, figures pleine largeur, tableaux en dessous */
+:root{
+  --bg:#f2f4f3; --surface:#ffffff; --fg:#162120; --muted:#55625f; --line:#d5dcda; --accent:#0d6f62; --accent-soft:#e0efeb;
+  --board:#ebeae2; --board-edge:#cfccc0; --hole:#7a7e78; --groove:#dad8cd; --num:#8a8e86;
+  --gnd-w:#262626; --wire-end:rgba(0,0,0,.35);
+  --w-red:#d7263d; --w-orange:#ec8800; --w-yellow:#d6a200; --w-green:#1f9d55; --w-blue:#2563eb; --w-violet:#8b3fd1;
+  --w-gray:#7b8794; --w-cyan:#0ea5c6; --w-brown:#9a5b2e; --w-pink:#e0508f; --w-teal:#0f9d8a;
+  --warn:#a15c00; --warn-soft:#fbf0de;
+  --font-d:'Space Grotesk',system-ui,sans-serif; --font-b:'IBM Plex Sans',system-ui,sans-serif; --font-m:'IBM Plex Mono',ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0f1514; --surface:#161e1d; --fg:#e4ebe9; --muted:#97a6a2; --line:#2a3634; --accent:#3cc5b0; --accent-soft:#14302b;
+  --board:#2a302f; --board-edge:#3b4341; --hole:#0a0e0d; --groove:#222827; --num:#7d8986;
+  --gnd-w:#d6dcda; --wire-end:rgba(0,0,0,.6); --warn:#f0b35a; --warn-soft:#2e2414; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#0f1514; --surface:#161e1d; --fg:#e4ebe9; --muted:#97a6a2; --line:#2a3634; --accent:#3cc5b0; --accent-soft:#14302b;
+  --board:#2a302f; --board-edge:#3b4341; --hole:#0a0e0d; --groove:#222827; --num:#7d8986;
+  --gnd-w:#d6dcda; --wire-end:rgba(0,0,0,.6); --warn:#f0b35a; --warn-soft:#2e2414; color-scheme:dark }
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-b);font-size:15px;line-height:1.55}
+.wrap{max-width:1180px;margin:0 auto;padding-block:40px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:40px}
+header{display:grid;gap:10px}
+.eyebrow{font-family:var(--font-m);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+h1,h2,h3{font-family:var(--font-d);text-wrap:balance;margin:0;line-height:1.15}
+h1{font-size:clamp(28px,4vw,40px)}
+h2{font-size:22px}
+h3{font-size:16px}
+p{margin:0;max-width:72ch}
+.lead{color:var(--muted);font-size:16px}
+section{display:grid;gap:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px}
+figure{margin:0;display:grid;gap:10px}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.fig{padding:12px}
+.fig svg{display:block;width:100%;min-width:940px;height:auto;font-family:var(--font-m)}
+/* La vue breadboard est une planche « papier » claire dans les deux thèmes, comme une vraie breadboard blanche */
+.paper{background:#f3f4f1;color:#1c2321;border-color:#d9dcd6;
+  --surface:#f3f4f1; --muted:#5d6762; --num:#9a9e98; --hole:#5f635e; --board:#ffffff; --board-edge:#c4c7c1; --groove:#eceee9;
+  --gnd-w:#1e1e1e; --wire-end:rgba(0,0,0,.6)}
+figcaption{color:var(--muted);font-size:13.5px;max-width:90ch}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.legend i{width:22px;height:4px;border-radius:2px;display:inline-block}
+ol.steps{margin:0;padding:0;list-style:none;counter-reset:s;display:grid;gap:12px}
+ol.steps li{counter-increment:s;display:grid;grid-template-columns:34px 1fr;gap:12px;align-items:start}
+ol.steps li::before{content:counter(s);font-family:var(--font-d);font-weight:700;width:28px;height:28px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-size:14px}
+ol.steps li > div{min-width:0}
+code,.m{font-family:var(--font-m);font-size:.9em}
+table{border-collapse:collapse;width:100%;font-size:14px;min-width:720px}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--font-m);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
+td.m{white-space:nowrap}
+tr.grp td{background:var(--accent-soft);font-family:var(--font-d);font-weight:700;color:var(--fg)}
+.sw{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.note{padding:16px 18px;display:grid;gap:6px}
+.note.warn{background:var(--warn-soft);border-color:transparent}
+.note.warn h3{color:var(--warn)}
+.note p{font-size:14px}
+ul.bom{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:6px 24px;font-size:14px}
+ul.bom li{display:flex;justify-content:space-between;gap:12px;border-bottom:1px dashed var(--line);padding-block:5px}
+ul.bom b{font-family:var(--font-m);font-weight:600;font-variant-numeric:tabular-nums}
+.tools{padding:16px 18px;display:grid;gap:6px}
+</style>
+</head><body>
+
+<div class="wrap">
+<header>
+  <div class="eyebrow">TripleLock · ESP32 · rév. D</div>
+  <h1>Câblage TripleLock</h1>
+  <p class="lead">Contrôle d'accès à double authentification (badge RFID + empreinte), avec détection de présence, écran OLED, LED RGB et buzzer. Système embarqué autonome : une batterie Li-ion 9 V rechargeable alimente tout le montage par le module MB102, dont le bouton sert d'interrupteur. Deux vues du même montage : la breadboard à reproduire telle quelle, et le schéma électrique pour le README.</p>
+</header>
+
+<section>
+  <h2>Vue breadboard</h2>
+  <figure>
+    <div class="card fig scroll paper"><svg id="bb" viewBox="120 20 1012 544" role="img" aria-label="Montage sur deux breadboards blanches : une batterie Li-ion 9 V alimente le module MB102, qui fournit le 5 V du rail gauche et de l'ESP32. L'ESP32 est à cheval au centre, LED RGB et buzzer sur la breadboard gauche, PIR à gauche, OLED, RC522 et AS608 à droite."></svg></div>
+    <figcaption>La <b>batterie Li-ion 9 V</b> se branche sur le jack du <b>MB102</b>, dont le bouton sert d'interrupteur général. Le MB102 fournit le <b>5 V</b> du rail gauche, qui alimente le PIR et l'ESP32 par <code>VIN</code>. L'ESP32 produit le <b>3,3 V</b> du rail droit (OLED, RC522, AS608). L'ESP32 est à cheval sur deux breadboards : broches gauches en colonne <b>j</b> de la breadboard gauche, broches droites en colonne <b>a</b> de la breadboard droite (rangées 4 à 18).</figcaption>
+    <div class="legend" aria-label="Couleurs des fils">
+      <span><i style="background:var(--w-red)"></i>3,3 V</span>
+      <span><i style="background:var(--w-orange)"></i>5 V (VIN)</span>
+      <span><i style="background:var(--gnd-w)"></i>GND (fil noir)</span>
+      <span><i style="background:var(--w-yellow)"></i>SCK · PIR OUT</span>
+      <span><i style="background:var(--w-green)"></i>MOSI</span>
+      <span><i style="background:var(--w-blue)"></i>MISO</span>
+      <span><i style="background:var(--w-violet)"></i>SDA (SS) RC522</span>
+      <span><i style="background:var(--w-gray)"></i>RST RC522</span>
+      <span><i style="background:var(--w-cyan)"></i>SDA OLED</span>
+      <span><i style="background:var(--w-brown)"></i>SCL OLED</span>
+      <span><i style="background:var(--w-pink)"></i>TX2 → RX AS608</span>
+      <span><i style="background:var(--w-teal)"></i>RX2 ← TX AS608</span>
+      <span><i style="background:#6aa514"></i>GPIO27 → IO13 caméra</span>
+      <span><i style="background:#b45309"></i>GPIO33 → SCL clavier</span>
+      <span><i style="background:#0e7490"></i>GPIO34 ← SDO clavier</span>
+    </div>
+  </figure>
+</section>
+
+<section>
+  <h2>Montage pas à pas</h2>
+  <div class="card note">
+  <ol class="steps">
+    <li><div><b>ESP32 et breadboards.</b> Colle deux breadboards côte à côte et pose l'ESP32 à cheval, USB vers le bas, broche <code>EN</code> en rangée 4. Selon la largeur de ta carte, les broches tomberont en j/a ou une colonne à côté : il faut juste que chaque broche garde au moins 3 trous libres dans sa rangée. Câble toujours USB débranché.</div></li>
+    <li><div><b>Module MB102.</b> Enfiche-le en bas de la breadboard gauche, ou relie sa sortie <b>+5V</b> au rail + gauche et sa sortie <b>GND</b> au rail − gauche (rangée 30). Place son cavalier de sortie sur <b>5 V</b>. Laisse-le sur <b>OFF</b> pendant tout le câblage.</div></li>
+    <li><div><b>Rails d'alimentation.</b> Rail + gauche (5 V) → <code>VIN</code>, rail − gauche → <code>GND</code> gauche. <code>3V3</code> → rail + droit (3,3 V), <code>GND</code> droit → rail − droit. Marque les rails au feutre : 5 V à gauche, 3,3 V à droite.</div></li>
+    <li><div><b>LED RGB (cathode commune).</b> Pattes en <code>b9</code> (R), <code>b10</code> (K, la plus longue), <code>b11</code> (G), <code>b12</code> (B). Résistances 100 Ω à cheval sur la tranchée : <code>e9–f9</code>, <code>e11–f11</code>, <code>e12–f12</code>. Fil noir <code>a10</code> → GND. La patte longue va bien au <b>GND</b>, jamais au 3,3 V.</div></li>
+    <li><div><b>Buzzer passif.</b> Patte + en <code>b16</code>, patte − en <code>b18</code>. Résistance 100 Ω <code>e16–f16</code>. Fil noir <code>a18</code> → GND.</div></li>
+    <li><div><b>PIR</b> (fils mâle-femelle) : VCC → rail 5 V, OUT → rangée 8 (D35), GND → rail GND.</div></li>
+    <li><div><b>Clavier TTP229</b> (fils mâle-femelle) : relie d'abord les pastilles <b>TP2</b> du connecteur P1 (mode 16 touches). Puis VCC → rail <b>3,3 V</b> droit (rangée 28), GND → rail GND droit (rangée 27), SCL → rangée 10 côté f-j (D33), SDO → rangée 7 côté f-j (D34). Les sorties OUT1 à OUT8 restent libres.</div></li>
+    <li><div><b>ESP32-CAM</b> (fils mâle-femelle) : 5V → rail 5 V (rangée 24), GND → rail GND (rangée 26), IO13 → rangée 13 côté f-j (D27). Programme-la avant de la brancher ici : ses fils de programmation sont temporaires.</div></li>
+    <li><div><b>Modules 3,3 V.</b> OLED, RC522 et AS608 sur le rail <b>3,3 V uniquement</b>, puis leurs fils de signal (voir tableau). Vérifie la sérigraphie de l'AS608 : les couleurs de ses fils changent selon le vendeur.</div></li>
+    <li><div><b>Contrôle avant mise sous tension.</b> Au multimètre, vérifie qu'il n'y a pas de court-circuit entre 3,3 V et GND, puis entre 5 V et GND. Pour programmer : MB102 sur OFF, puis USB de l'ESP32 vers le PC.</div></li>
+    <li><div><b>Batterie et mise en marche.</b> Débranche l'USB. Branche la batterie 9 V sur le jack du MB102 (clip 9 V vers jack 5,5 × 2,1), puis appuie sur le bouton du MB102 : sa LED verte s'allume et TripleLock démarre.</div></li>
+  </ol>
+  </div>
+</section>
+
+<section>
+  <h2>Schéma électrique</h2>
+  <figure>
+    <div class="card fig scroll"><svg id="sch" viewBox="0 30 1060 580" role="img" aria-label="Schéma électrique : batterie 9 V vers module MB102 qui fournit le +5V, ESP32 au centre, PIR, LED RGB et buzzer à gauche, OLED, RC522 et AS608 à droite en 3,3 V."></svg></div>
+    <figcaption>Mêmes connexions que la breadboard, regroupées par fonction. La couleur de chaque fil de signal reprend celle du fil physique.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <h2>Tableau des broches</h2>
+  <div class="card scroll">
+  <table>
+    <thead><tr><th>Module</th><th>Broche module</th><th>Vers</th><th>Fil</th><th>Remarque</th></tr></thead>
+    <tbody id="pins"></tbody>
+  </table>
+  </div>
+</section>
+
+<section>
+  <h2>Points de vigilance</h2>
+  <div class="grid2">
+    <div class="card note warn"><h3>RC522 et AS608 en 3,3 V</h3><p>Le RC522 ne supporte pas le 5 V et peut griller. Branche aussi l'AS608 sur 3,3 V : c'est la tension de ses broches de données, compatible avec l'ESP32.</p></div>
+    <div class="card note"><h3>Broches évitées exprès</h3><p>GPIO 0, 2, 12 et 15 influencent le démarrage ; GPIO 14 émet un signal au boot. GPIO 34 et 35 sont en entrée seule, ce qui convient au PIR et à la sortie SDO du clavier. Avec la caméra et le clavier, toutes les broches « sûres » de l'ESP32 sont utilisées. GPIO 5 sert de SS au RC522 sans gêner le démarrage.</p></div>
+    <div class="card note warn"><h3>MB102 et USB jamais ensemble</h3><p>Le MB102 et l'USB de l'ESP32 fournissent chacun du 5 V. Les deux en même temps se font concurrence et peuvent abîmer l'ESP32 ou le port USB du PC. Mets le MB102 sur OFF avant de brancher l'USB.</p></div>
+    <div class="card note"><h3>Autonomie de la batterie</h3><p>Sans caméra, le montage consomme environ 150 à 250 mA : une batterie Li-ion 9 V de 600 à 1 000 mAh tient 3 à 5 heures. L'ESP32-CAM ajoute 150 à 300 mA (plus avec le flash) : l'autonomie tombe alors à environ 1,5 à 2,5 heures. Le régulateur du MB102 chauffe un peu, c'est normal.</p></div>
+    <div class="card note"><h3>Si l'ESP32 redémarre tout seul</h3><p>Le message <code>Brownout detector was triggered</code> dans le moniteur série signale une chute de tension, souvent à la connexion WiFi. Essaie un autre câble USB, plus court ou de meilleure qualité. Raccourcis les fils d'alimentation, ou ajoute un condensateur de 100 à 1 000 µF entre le rail 5 V et GND. Le PIR met aussi 30 à 60 s à se stabiliser après l'allumage.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>Liste du matériel</h2>
+  <div class="card note">
+  <ul class="bom">
+    <li><span>ESP32 DevKit V1 (30 broches)</span><b>1</b></li>
+    <li><span>Breadboard 830 points</span><b>2</b></li>
+    <li><span>Capteur d'empreintes AS608</span><b>1</b></li>
+    <li><span>Lecteur RFID RC522 + badges</span><b>1</b></li>
+    <li><span>Écran OLED SSD1306 0,96" I2C</span><b>1</b></li>
+    <li><span>Détecteur PIR HC-SR501</span><b>1</b></li>
+    <li><span>ESP32-CAM (AI Thinker) + carte microSD</span><b>1</b></li>
+    <li><span>Clavier tactile TTP229 16 touches (HW-136)</span><b>1</b></li>
+    <li><span>LED RGB cathode commune</span><b>1</b></li>
+    <li><span>Buzzer passif</span><b>1</b></li>
+    <li><span>Résistance 100 Ω</span><b>4</b></li>
+    <li><span>Module d'alimentation MB102</span><b>1</b></li>
+    <li><span>Batterie Li-ion 9 V rechargeable</span><b>1</b></li>
+    <li><span>Clip 9 V vers jack 5,5 × 2,1</span><b>1</b></li>
+    <li><span>Fils mâle-mâle et mâle-femelle</span><b>~25</b></li>
+    <li><span>Câble USB (données, pour programmer)</span><b>1</b></li>
+  </ul>
+  </div>
+</section>
+
+<section>
+  <h2>Refaire ces schémas dans un logiciel</h2>
+  <div class="card tools">
+    <p><b>Cirkit Designer</b> pour la vue breadboard : place les mêmes modules et suis le tableau des broches fil par fil, avec les mêmes couleurs. Si l'AS608 manque, prends un R307 ou un module UART générique et renomme-le.</p>
+    <p><b>EasyEDA</b> pour le schéma électrique : cherche « AS608 » et « RC522 » dans la bibliothèque communautaire, et utilise des étiquettes de réseau (<code>+3V3</code>, <code>+5V</code>, <code>GND</code>) comme ici pour éviter les fils croisés.</p>
+  </div>
+</section>
+</div>
+
+<script>
+(function(){
+/* ---------- helpers ---------- */
+const P=12, Y0=80;
+const y=r=>Y0+(r-1)*P;
+const L={rp:372,rg:384,a:408,b:420,c:432,d:444,e:456,f:492,g:504,h:516,i:528,j:540};
+const R={a:660,b:672,c:684,d:696,e:708,f:744,g:756,h:768,i:780,j:792,rg:816,rp:828};
+const C={kscl:'#b45309',ksdo:'#0e7490',lime:'#6aa514',red:'var(--w-red)',orange:'var(--w-orange)',gnd:'var(--gnd-w)',yellow:'var(--w-yellow)',green:'var(--w-green)',blue:'var(--w-blue)',violet:'var(--w-violet)',gray:'var(--w-gray)',cyan:'var(--w-cyan)',brown:'var(--w-brown)',pink:'var(--w-pink)',teal:'var(--w-teal)'};
+const t=(x,yy,s,o={})=>`<text x="${x}" y="${yy}" font-size="${o.fs||9}" fill="${o.fill||'currentColor'}" text-anchor="${o.a||'start'}" font-weight="${o.w||400}" ${o.ff?`font-family="${o.ff}"`:''} dominant-baseline="middle">${s}</text>`;
+function wire(pts,color,o={}){
+  const d=pts.map(p=>p.join(',')).join(' ');
+  const w=o.w||3.2, J='stroke-linejoin="round" stroke-linecap="round"';
+  let s=`<polyline points="${d}" fill="none" stroke="var(--surface)" stroke-width="${w+5}" ${J}/>`;
+  s+=`<polyline points="${d}" fill="none" stroke="rgba(0,0,0,.55)" stroke-width="${w+1.8}" ${J}${o.dash?' stroke-dasharray="6 4"':''}/>`;
+  s+=`<polyline points="${d}" fill="none" stroke="${color}" stroke-width="${w}" ${J}${o.dash?' stroke-dasharray="6 4"':''}/>`;
+  [pts[0],pts[pts.length-1]].forEach(p=>{s+=`<circle cx="${p[0]}" cy="${p[1]}" r="${w/2+1.8}" fill="${color}" stroke="#111" stroke-width="1.2"/><circle cx="${p[0]}" cy="${p[1]}" r="1.1" fill="#d9d9d9"/>`});
+  return s;
+}
+const hole=(x,yy)=>`<rect x="${x-1.8}" y="${yy-1.8}" width="3.6" height="3.6" rx=".7" fill="var(--hole)"/>`;
+
+/* ---------- breadboard view ---------- */
+let s='';
+// boards
+function board(x0,x1,cols,rails,numX,groove,letters){
+  s+=`<rect x="${x0+2}" y="67" width="${x1-x0}" height="382" rx="6" fill="rgba(0,0,0,.07)"/>`;
+  s+=`<rect x="${x0}" y="64" width="${x1-x0}" height="382" rx="6" fill="var(--board)" stroke="var(--board-edge)"/>`;
+  s+=`<rect x="${groove[0]}" y="70" width="${groove[1]-groove[0]}" height="370" fill="var(--groove)"/>`;
+  rails.forEach(r=>{ s+=`<line x1="${r.x}" y1="72" x2="${r.x}" y2="436" stroke="${r.c}" stroke-width="1.2" opacity=".8"/>`; });
+  for(let r=1;r<=30;r++){ cols.forEach(cx=>{ s+=hole(cx,y(r)); }); s+=t(numX,y(r),r,{fs:6.5,fill:'var(--num)',a:'middle'}); }
+  letters.forEach(([cx,l])=>{ s+=t(cx,441,l,{fs:7,fill:'var(--num)',a:'middle'}); });
+}
+board(342,552,[L.rp,L.rg,L.a,L.b,L.c,L.d,L.e,L.f,L.g,L.h,L.i,L.j],[{x:L.rp-6,c:C.red},{x:L.rg+6,c:'var(--w-blue)'}],354,[L.e+6,L.f-6],
+  [[L.a,'a'],[L.b,'b'],[L.c,'c'],[L.d,'d'],[L.e,'e'],[L.f,'f'],[L.g,'g'],[L.h,'h'],[L.i,'i'],[L.j,'j']]);
+board(648,846,[R.a,R.b,R.c,R.d,R.e,R.f,R.g,R.h,R.i,R.j,R.rg,R.rp],[{x:R.rg-6,c:'var(--w-blue)'},{x:R.rp+6,c:C.red}],804,[R.e+6,R.f-6],
+  [[R.a,'a'],[R.b,'b'],[R.c,'c'],[R.d,'d'],[R.e,'e'],[R.f,'f'],[R.g,'g'],[R.h,'h'],[R.i,'i'],[R.j,'j']]);
+s+=t(L.rp,70,'+',{fs:10,fill:C.red,a:'middle',w:700})+t(L.rg,70,'−',{fs:10,fill:'var(--w-blue)',a:'middle',w:700});
+s+=t(R.rg,70,'−',{fs:10,fill:'var(--w-blue)',a:'middle',w:700})+t(R.rp,70,'+',{fs:10,fill:C.red,a:'middle',w:700});
+s+=t(R.rg-4,452,'GND',{fs:7.5,fill:'var(--muted)',a:'middle'})+t(R.rp+4,452,'3V3',{fs:7.5,fill:C.red,a:'middle',w:600});
+
+// ESP32
+const lp=['EN','VP','VN','D34','D35','D32','D33','D25','D26','D27','D14','D12','D13','GND','VIN'];
+const rp=['D23','D22','TX0','RX0','D21','D19','D18','D5','TX2','RX2','D4','D2','D15','GND','3V3'];
+const usedL=new Set(['D34','D35','D32','D33','D25','D26','D27','D13','GND','VIN']);
+const usedR=new Set(['D23','D22','D21','D19','D18','D5','TX2','RX2','D4','GND','3V3']);
+s+=`<rect x="533" y="54" width="134" height="270" rx="6" fill="#14283c" stroke="#0b1724"/>`;
+s+=`<polyline points="560,62 560,74 572,74 572,62 584,62 584,74 596,74 596,62 608,62 608,74 620,74 620,62 632,62 632,74 640,74" fill="none" stroke="#c9a54a" stroke-width="2"/>`;
+s+=`<rect x="562" y="86" width="76" height="66" rx="3" fill="#b8bec5" stroke="#8e959d"/>`;
+s+=t(600,112,'ESP32',{fs:9,fill:'#22303d',a:'middle',w:600})+t(600,126,'WROOM-32',{fs:7,fill:'#22303d',a:'middle'});
+s+=t(600,190,'DevKit V1',{fs:8,fill:'#8fa3b8',a:'middle'});
+s+=`<rect x="548" y="296" width="12" height="9" rx="2" fill="#2d3c4c"/><rect x="640" y="296" width="12" height="9" rx="2" fill="#2d3c4c"/>`;
+s+=t(554,312,'EN',{fs:6,fill:'#8fa3b8',a:'middle'})+t(646,312,'BOOT',{fs:6,fill:'#8fa3b8',a:'middle'});
+s+=`<rect x="584" y="316" width="32" height="18" rx="2" fill="#c3c7cc" stroke="#8e959d"/>`;
+s+=t(600,346,'USB : programmation',{fs:8,fill:'var(--muted)',a:'middle'})+t(600,358,'(MB102 sur OFF)',{fs:7.5,fill:'var(--muted)',a:'middle'});
+lp.forEach((n,k)=>{const yy=y(4+k);const u=usedL.has(n);
+  s+=`<rect x="${L.j-2.8}" y="${yy-2.8}" width="5.6" height="5.6" fill="#d4a72c"/>`;
+  s+=t(548,yy,n,{fs:8.5,fill:u?'#eef4fa':'#5f7286',w:u?600:400});});
+rp.forEach((n,k)=>{const yy=y(4+k);const u=usedR.has(n);
+  s+=`<rect x="${R.a-2.8}" y="${yy-2.8}" width="5.6" height="5.6" fill="#d4a72c"/>`;
+  s+=t(652,yy,n,{fs:8.5,fill:u?'#eef4fa':'#5f7286',w:u?600:400,a:'end'});});
+
+// resistors (cross the trench e–f)
+function resistor(x1,x2,yy,bands,lab){
+  const cx=(x1+x2)/2;
+  s+=`<line x1="${x1}" y1="${yy}" x2="${x2}" y2="${yy}" stroke="#9aa0a6" stroke-width="1.6"/>`;
+  s+=`<rect x="${cx-10}" y="${yy-3.6}" width="20" height="7.2" rx="3" fill="#d9c18c" stroke="#a88f5a" stroke-width=".6"/>`;
+  bands.forEach((b,k)=>{s+=`<rect x="${cx-6+k*4}" y="${yy-3.6}" width="2" height="7.2" fill="${b}"/>`;});
+  s+=`<circle cx="${x1}" cy="${yy}" r="1.9" fill="#6d7378"/><circle cx="${x2}" cy="${yy}" r="1.9" fill="#6d7378"/>`;
+}
+const B220=['#c0392b','#c0392b','#6b3e1f'], B100=['#6b3e1f','#111','#6b3e1f'];
+resistor(L.e,L.f,y(9),B100); resistor(L.e,L.f,y(11),B100); resistor(L.e,L.f,y(12),B100); resistor(L.e,L.f,y(16),B100);
+
+// RGB LED legs b9..b12, body over c–d
+[9,10,11,12].forEach(r=>{s+=`<line x1="${L.b}" y1="${y(r)}" x2="428" y2="${y(r)}" stroke="#9aa0a6" stroke-width="1.6"/><circle cx="${L.b}" cy="${y(r)}" r="1.9" fill="#6d7378"/>`;});
+s+=`<rect x="427" y="${y(9)-8}" width="24" height="${y(12)-y(9)+16}" rx="10" fill="#f4f4f2" fill-opacity=".92" stroke="#9aa0a6"/>`;
+[['R','#d7263d',9],['K','#333',10],['G','#1f9d55',11],['B','#2563eb',12]].forEach(([l,c,r])=>{s+=t(439,y(r)+.5,l,{fs:8,fill:c,a:'middle',w:700});});
+
+// passive buzzer legs b16 (+), b18 (−)
+s+=`<line x1="${L.b}" y1="${y(16)}" x2="431" y2="${y(16)}" stroke="#9aa0a6" stroke-width="1.6"/><line x1="${L.b}" y1="${y(18)}" x2="431" y2="${y(18)}" stroke="#9aa0a6" stroke-width="1.6"/>`;
+s+=`<circle cx="${L.b}" cy="${y(16)}" r="1.9" fill="#6d7378"/><circle cx="${L.b}" cy="${y(18)}" r="1.9" fill="#6d7378"/>`;
+s+=`<circle cx="440" cy="${y(17)}" r="13" fill="#202326" stroke="#000"/><circle cx="440" cy="${y(17)}" r="3" fill="#3a3f44"/>`;
+s+=t(433,y(16)+1,'+',{fs:8,fill:'#f2f2f2',a:'middle',w:700});
+
+// ---- left modules ----
+function module(x,y1,w,h,fill){ s+=`<rect x="${x}" y="${y1}" width="${w}" height="${h}" rx="4" fill="${fill}" stroke="rgba(0,0,0,.35)"/>`; }
+function pins(x,list,side){ list.forEach(([n,r,nc])=>{ const yy=y(r);
+  s+=`<rect x="${x-3}" y="${yy-3}" width="6" height="6" fill="#d4a72c"/>`;
+  s+=t(side==='right'?x-8:x+8,yy,n,{fs:8,fill:nc?'#9fb0bf':'#f3f6f8',a:side==='right'?'end':'start',w:600}); }); }
+// PIR
+s+=t(200,94,'PIR HC-SR501',{fs:9.5,fill:'currentColor',w:600});
+module(200,102,130,62,'#2d6b40');
+s+=`<circle cx="245" cy="133" r="22" fill="#f4f1e8" stroke="#cfc8b6"/><path d="M231 133 h28 M245 119 v28" stroke="#ddd5c2" stroke-width="1"/>`;
+pins(330,[['VCC',4.5],['OUT',5.5],['GND',6.5]],'right');
+
+// ---- right modules ----
+s+=t(920,52,'OLED SSD1306 0,96" · I2C',{fs:9.5,fill:'currentColor',w:600});
+module(920,62,130,60,'#1b2b4b');
+s+=`<rect x="966" y="70" width="76" height="44" rx="2" fill="#05080f"/>`;
+s+=t(1004,86,'TripleLock',{fs:7.5,fill:'#5fd3f0',a:'middle'})+t(1004,100,'Badge ?',{fs:7,fill:'#5fd3f0',a:'middle'});
+pins(920,[['VCC',.5],['GND',1.5],['SCL',2.5],['SDA',3.5]],'left');
+
+module(920,128,172,98,'#1f4e8c');
+s+=`<rect x="1000" y="138" width="82" height="78" rx="8" fill="none" stroke="#c9a54a" stroke-width="2"/><rect x="1008" y="146" width="66" height="62" rx="6" fill="none" stroke="#c9a54a" stroke-width="1.4"/>`;
+s+=t(1041,172,'RC522',{fs:9.5,fill:'#f3f6f8',a:'middle',w:600})+t(1041,186,'13,56 MHz',{fs:7,fill:'#cfe0f7',a:'middle'});
+pins(920,[['SDA',5.5],['SCK',6.5],['MOSI',7.5],['MISO',8.5],['IRQ  nc',9.5,1],['GND',10.5],['RST',11.5],['3.3V',12.5]],'left');
+
+module(920,268,142,82,'#2f343a');
+s+=`<rect x="996" y="278" width="56" height="62" rx="10" fill="#5c6b7a" stroke="#8796a5"/><ellipse cx="1024" cy="309" rx="17" ry="22" fill="#7f90a1"/>`;
+s+=`<path d="M1014 300 q10 -12 20 0 M1012 309 q12 -14 24 0 M1014 318 q10 -10 20 0" stroke="#aab7c4" fill="none" stroke-width="1"/>`;
+pins(920,[['Vi 3V3',16.5],['TX',17.5],['RX',18.5],['GND',19.5],['TOUCH nc',20.5,1],['Vt 3V3',21.5]],'left');
+s+=t(920,362,"Capteur d'empreintes AS608",{fs:9.5,fill:'currentColor',w:600});
+s+=t(920,376,'UART 57 600 bauds',{fs:8,fill:'var(--muted)'});
+
+// ---- TTP229 touch keypad (right, under the AS608) ----
+module(930,412,160,100,'#1f4e9c');
+[['VCC',945],['GND',960],['SCL',975],['SDO',990]].forEach(([n,x])=>{ s+=`<rect x="${x-3}" y="409" width="6" height="6" fill="#d4a72c"/>`+t(x,423,n,{fs:6,fill:'#f3f6f8',a:'middle',w:600}); });
+for(let k=0;k<8;k++){ const x=1005+k*10; s+=`<rect x="${x-2.5}" y="409.5" width="5" height="5" fill="#8a7a4a"/>`; }
+s+=t(1040,423,'OUT1-8 : libres',{fs:6,fill:'#9fb0bf',a:'middle'});
+for(let r=0;r<4;r++) for(let c=0;c<4;c++){ const x=942+c*35, yy=430+r*19;
+  s+=`<rect x="${x}" y="${yy}" width="31" height="15" rx="2" fill="#2a5db8" stroke="#3f74d0"/>`+t(x+15.5,yy+8,r*4+c+1,{fs:7,fill:'#e8f0fb',a:'middle'}); }
+s+=t(930,524,'Clavier tactile TTP229 (HW-136)',{fs:9.5,fill:'currentColor',w:600});
+s+=t(930,537,'Pastilles TP2 reliées = 16 touches',{fs:8,fill:'var(--muted)'});
+
+// ---- ESP32-CAM (left of the board) ----
+s+=t(200,282,'ESP32-CAM',{fs:9.5,fill:'currentColor',w:600});
+module(200,290,120,150,'#1c2733');
+s+=`<rect x="222" y="300" width="44" height="44" rx="4" fill="#0e1116" stroke="#3a4552"/><circle cx="244" cy="322" r="14" fill="#1d2430" stroke="#55606d"/><circle cx="244" cy="322" r="7" fill="#2e4a6b"/><circle cx="240" cy="318" r="2" fill="#9fc2e8"/>`;
+s+=`<rect x="276" y="304" width="10" height="8" rx="1" fill="#f5f2d6" stroke="#b8b49a"/>`;
+s+=t(281,320,'flash',{fs:6.5,fill:'#aab3bb',a:'middle'});
+s+=`<rect x="214" y="400" width="54" height="34" rx="2" fill="#c3c7cc" stroke="#7d848b"/>`;
+s+=t(241,417,'microSD',{fs:7,fill:'#2b2f33',a:'middle',w:600});
+pins(320,[['5V',24.5],['GND',25.5],['IO13',26.5]],'right');
+
+// ---- MB102 power module (below left board) ----
+s+=`<rect x="320" y="474" width="158" height="68" rx="4" fill="#2a4f7a" stroke="rgba(0,0,0,.4)"/>`;
+s+=`<rect x="300" y="494" width="24" height="28" rx="3" fill="#161616"/><circle cx="310" cy="508" r="5" fill="#3a3a3a" stroke="#666"/>`;
+s+=`<rect x="472" y="497" width="24" height="22" rx="2" fill="#c3c7cc" stroke="#7d848b"/><rect x="476" y="503" width="16" height="6" fill="#1d4f91"/>`;
+s+=`<rect x="398" y="506" width="20" height="20" rx="2" fill="#e4e4e1" stroke="#8d918c"/><circle cx="408" cy="516" r="5" fill="#c9cbc6" stroke="#8d918c"/>`;
+s+=`<rect x="342" y="510" width="9" height="16" rx="1.5" fill="#f2c200" stroke="#9c7d00"/>`;
+s+=`<circle cx="444" cy="514" r="3.5" fill="#3ddc6b" stroke="#1a7a35"/>`;
+[[L.rp,'+5V'],[L.rg,'GND']].forEach(([x,l])=>{s+=`<rect x="${x-3}" y="${485}" width="6" height="6" fill="#d4a72c"/>`+t(x,499,l,{fs:6.5,fill:'#e8eef5',a:'middle',w:600});});
+s+=t(440,486,'MB102',{fs:9,fill:'#ffffff',a:'middle',w:700})+t(440,498,'alimentation',{fs:7,fill:'#cfe0f7',a:'middle'});
+s+=t(346,534,'cavalier 5V',{fs:6.5,fill:'#e8eef5'});
+s+=t(408,553,'↑ ON/OFF du système',{fs:8,a:'middle',w:600});
+s+=t(502,503,'USB du MB102',{fs:8,fill:'var(--muted)'})+t(502,515,'non utilisé',{fs:8,fill:'var(--muted)'});
+// 9 V Li-ion battery
+s+=`<rect x="130" y="480" width="72" height="62" rx="5" fill="#1f2328" stroke="#000"/>`;
+s+=`<rect x="134" y="484" width="64" height="18" rx="2" fill="#e05a2a"/>`;
+s+=`<circle cx="148" cy="474" r="5.5" fill="#c9ccd0" stroke="#7d848b"/><polygon points="177,469 187,469 190,474 187,479 177,479 174,474" fill="#c9ccd0" stroke="#7d848b"/>`;
+s+=t(148,493,'+',{fs:10,fill:'#ffffff',a:'middle',w:700})+t(182,493,'−',{fs:10,fill:'#ffffff',a:'middle',w:700});
+s+=t(166,514,'Li-ion 9 V',{fs:8,fill:'#ffffff',a:'middle',w:700})+t(166,527,'rechargeable',{fs:7,fill:'#aab3bb',a:'middle'});
+s+=t(130,556,'Clip 9 V → jack 5,5 × 2,1 du MB102',{fs:7.5,fill:'var(--muted)'});
+
+// ---- wires (drawn last) ----
+const W=[];
+W.push([[[148,469],[148,462],[286,462],[286,504],[300,504]],C.red,{w:2.6}]);             // battery + -> jack
+W.push([[[187,474],[212,474],[212,530],[290,530],[290,514],[300,514]],C.gnd,{w:2.6}]);   // battery - -> jack
+W.push([[[L.rp,y(30)],[L.rp,488]],C.orange]);   // MB102 +5V -> rail
+W.push([[[L.rg,y(30)],[L.rg,488]],C.gnd]);      // MB102 GND -> rail
+// left side
+W.push([[[L.f,y(8)],[474,y(8)],[474,y(5.5)],[330,y(5.5)]],C.yellow]);          // D35 -> PIR OUT
+W.push([[[L.f,y(17)],[468,y(17)],[468,y(20.5)],[L.rg,y(20.5)],[L.rg,y(20)]],C.gnd]); // GND -> rail
+W.push([[[L.f,y(18)],[480,y(18)],[480,y(21.5)],[L.rp,y(21.5)],[L.rp,y(22)]],C.orange]); // 5V rail -> VIN
+W.push([[[L.a,y(10)],[L.rg,y(10)]],C.gnd]);   // LED K
+W.push([[[L.a,y(18)],[L.rg,y(18)]],C.gnd]);   // buzzer -
+W.push([[[L.rp,y(24)],[L.rp,y(24.5)],[320,y(24.5)]],C.orange]);                    // 5V rail -> CAM 5V
+W.push([[[L.rg,y(26)],[L.rg,y(25.5)],[320,y(25.5)]],C.gnd]);                       // GND rail -> CAM GND
+W.push([[[L.g,y(13)],[L.g,y(26.5)],[320,y(26.5)]],C.lime]);                        // GPIO27 -> CAM IO13
+W.push([[[L.rp,y(4)],[L.rp,y(4.5)],[330,y(4.5)]],C.orange]);   // PIR VCC
+W.push([[[L.rg,y(7)],[L.rg,y(6.5)],[330,y(6.5)]],C.gnd]);      // PIR GND
+// right side power
+W.push([[[R.c,y(17)],[R.c,y(17.5)],[R.rg,y(17.5)],[R.rg,y(17)]],C.gnd]);
+W.push([[[R.c,y(18)],[R.c,y(18.5)],[R.rp,y(18.5)],[R.rp,y(18)]],C.red]);
+const pw=(rail,r,tr,col,o)=>W.push([[[rail,y(r)],[rail,y(tr)],[920,y(tr)]],col,o]);
+pw(R.rp,1,.5,C.red); pw(R.rg,2,1.5,C.gnd);
+pw(R.rg,11,10.5,C.gnd); pw(R.rp,13,12.5,C.red);
+pw(R.rp,16,16.5,C.red); pw(R.rg,20,19.5,C.gnd); pw(R.rp,22,21.5,C.red,{dash:1});
+// right side signals: source row, target row, lane x, color
+const sig=(sr,tr,lane,col)=>W.push([[[R.c,y(sr)],[R.c,y(sr+.5)],[lane,y(sr+.5)],[lane,y(tr)],[920,y(tr)]],col]);
+sig(4,7.5,846,C.green);    // D23 MOSI
+sig(5,2.5,853,C.brown);    // D22 SCL
+sig(8,3.5,860,C.cyan);     // D21 SDA
+sig(11,5.5,867,C.violet);  // D5 SS
+sig(10,6.5,874,C.yellow);  // D18 SCK
+sig(9,8.5,881,C.blue);     // D19 MISO
+sig(14,11.5,888,C.gray);   // D4 RST
+sig(13,17.5,895,C.teal);   // RX2 <- AS608 TX
+sig(12,18.5,902,C.pink);   // TX2 -> AS608 RX
+// TTP229 keypad : 3,3 V from the right rails, SCL/SDO over the top of the boards
+W.push([[[R.rg,y(27)],[R.rg,y(27.5)],[960,y(27.5)],[960,412]],C.gnd]);            // GND
+W.push([[[R.rp,y(28)],[R.rp,y(28.5)],[945,y(28.5)],[945,412]],C.red]);            // VCC 3V3
+W.push([[[L.h,y(7)],[L.h,30],[1112,30],[1112,404],[990,404],[990,412]],C.ksdo]);   // D34 <- SDO
+W.push([[[L.i,y(10)],[L.i,36],[1100,36],[1100,398],[975,398],[975,412]],C.kscl]);  // D33 -> SCL
+W.forEach(([p,c,o])=>{s+=wire(p,c,o||{});});
+
+document.getElementById('bb').innerHTML=s;
+
+/* ---------- schematic ---------- */
+let q='';
+const ln=(x1,y1,x2,y2,c='currentColor',w=1.5,dash)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"${dash?' stroke-dasharray="5 4"':''}/>`;
+const pl=(pts,c='currentColor',w=1.5)=>`<polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round"/>`;
+const dot=(x,yy)=>`<circle cx="${x}" cy="${yy}" r="3" fill="currentColor"/>`;
+function gnd(x,yy){ return ln(x,yy,x,yy+10)+ln(x-9,yy+10,x+9,yy+10)+ln(x-6,yy+14,x+6,yy+14)+ln(x-3,yy+18,x+3,yy+18); }
+function tag(x,yy,label,col,dir){ // dir: 'l' tag extends left of x, 'r' right
+  const w=label.length*6.4+14;
+  const pts= dir==='l' ? [[x,yy],[x-8,yy-8],[x-w,yy-8],[x-w,yy+8],[x-8,yy+8]] : [[x,yy],[x+8,yy-8],[x+w,yy-8],[x+w,yy+8],[x+8,yy+8]];
+  return `<polygon points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="${col}" stroke-width="1.4"/>`+t(dir==='l'?x-w/2-3:x+w/2+3,yy+.5,label,{fs:9.5,fill:col,a:'middle',w:600});
+}
+function block(x,y1,w,h,ref,name,above){ const r=`<rect x="${x}" y="${y1}" width="${w}" height="${h}" rx="3" fill="var(--accent-soft)" stroke="currentColor" stroke-width="1.5"/>`;
+  if(above) return r+t(x,y1-9,ref,{fs:9,fill:'var(--muted)'})+t(x+22,y1-9,name,{fs:10.5,w:600});
+  return r+t(x+w/2,y1+14,ref,{fs:9,fill:'var(--muted)',a:'middle'})+t(x+w/2,y1+28,name,{fs:10.5,a:'middle',w:600}); }
+const pinL=(x,yy,n,nc)=>t(x+6,yy,n,{fs:9,fill:nc?'var(--muted)':'currentColor'});
+const pinR=(x,yy,n,nc)=>t(x-6,yy,n,{fs:9,fill:nc?'var(--muted)':'currentColor',a:'end'});
+function res(x1,x2,yy,lab){ const cx=(x1+x2)/2; return ln(x1,yy,cx-14,yy)+`<rect x="${cx-14}" y="${yy-5}" width="28" height="10" fill="var(--surface)" stroke="currentColor" stroke-width="1.5"/>`+ln(cx+14,yy,x2,yy)+t(cx,yy-11,lab,{fs:8.5,fill:'var(--muted)',a:'middle'}); }
+function ledL(xa,yy,col){ // anode at xa (right), cathode toward left
+  return `<polygon points="${xa},${yy-7} ${xa},${yy+7} ${xa-14},${yy}" fill="${col}" fill-opacity=".25" stroke="currentColor" stroke-width="1.4"/>`+ln(xa-14,yy-7,xa-14,yy+7)+
+    `<path d="M${xa-6} ${yy-9} l5 -7 M${xa-1} ${yy-9} l5 -7" stroke="${col}" stroke-width="1.2"/>`; }
+
+// U1
+q+=`<rect x="470" y="90" width="160" height="390" rx="4" fill="var(--accent-soft)" stroke="currentColor" stroke-width="1.8"/>`;
+q+=t(550,270,'U1',{fs:10,fill:'var(--muted)',a:'middle'})+t(550,288,'ESP32',{fs:13,a:'middle',w:700,ff:'Space Grotesk, sans-serif'})+t(550,304,'DevKit V1',{fs:10,a:'middle'});
+const SL=[['VIN',120],['GND',150],['GPIO35',190,C.yellow],['GPIO27',245,C.lime],['GPIO32',320],['GPIO25',345],['GPIO26',370],['GPIO13',420],['GPIO33',455,C.kscl],['GPIO34',470,C.ksdo]];
+const SR=[['3V3',120],['GND',150],['GPIO22',190,C.brown],['GPIO21',215,C.cyan],['GPIO23',270,C.green],['GPIO19',295,C.blue],['GPIO18',320,C.yellow],['GPIO5',345,C.violet],['GPIO4',370,C.gray],['TX2 · 17',420,C.pink],['RX2 · 16',445,C.teal]];
+SL.forEach(([n,yy])=>{q+=ln(440,yy,470,yy)+pinL(470,yy,n);});
+SR.forEach(([n,yy])=>{q+=ln(630,yy,660,yy)+pinR(630,yy,n);});
+q+=tag(440,120,'+5V',C.orange,'l');
+q+=gnd(440,150).replace(/^/,'')+'';
+q+=tag(660,120,'+3V3',C.red,'r');
+q+=gnd(660,150);
+
+q+=t(550,100,'USB : programmation (MB102 sur OFF)',{fs:8.5,fill:'var(--muted)',a:'middle'});
+
+// Alimentation : batterie Li-ion 9 V -> MB102 (bouton ON/OFF) -> +5V
+q+=t(24,38,'BT1',{fs:9,fill:'var(--muted)'})+t(24,50,'Li-ion 9 V',{fs:9.5,w:600});
+q+=ln(52,60,52,80)+ln(44,65,44,75)+t(60,62,'+',{fs:9,w:700});
+q+=ln(52,70,150,70)+ln(44,70,30,70)+ln(30,70,30,90)+gnd(30,90);
+q+=block(150,48,120,52,'U6','MB102',1);
+q+=pinL(150,70,'Jack')+pinR(270,60,'5V')+pinR(270,86,'GND');
+q+=t(210,93,'ON/OFF = interrupteur',{fs:8,fill:'var(--muted)',a:'middle'});
+q+=ln(270,60,300,60)+tag(300,60,'+5V',C.orange,'r');
+q+=ln(270,86,290,86)+gnd(290,86);
+
+// PIR
+q+=block(150,158,120,54,'U2','PIR HC-SR501',1);
+q+=pinR(270,198,'OUT')+pinL(150,182,'VCC')+pinL(150,204,'GND');
+q+=pl([[270,198],[300,198],[300,190],[440,190]],C.yellow,1.8);
+q+=ln(150,182,128,182)+tag(128,182,'+5V',C.orange,'l');
+q+=ln(150,204,112,204)+gnd(112,204);
+// TTP229 keypad
+q+=block(150,445,120,44,'U8','Clavier TTP229',1);
+q+=pinR(270,455,'SCL')+pinR(270,470,'SDO')+pinL(150,455,'VCC')+pinL(150,476,'GND');
+q+=ln(270,455,440,455,C.kscl,1.8)+ln(270,470,440,470,C.ksdo,1.8);
+q+=ln(150,455,128,455)+tag(128,455,'+3V3',C.red,'l');
+q+=ln(150,476,112,476)+gnd(112,476);
+// ESP32-CAM
+q+=block(150,231,120,58,'U7','ESP32-CAM',1);
+q+=pinR(270,245,'IO13')+pinL(150,256,'5V')+pinL(150,276,'GND');
+q+=ln(270,245,440,245,C.lime,1.8)+t(370,237,'photo',{fs:8,fill:'var(--muted)',a:'middle'});
+q+=ln(150,256,128,256)+tag(128,256,'+5V',C.orange,'l');
+q+=ln(150,276,112,276)+gnd(112,276);
+q+=t(210,300,'WiFi : photos et direct',{fs:8,fill:'var(--muted)',a:'middle'});
+// RGB LED
+[[320,'R1 100 Ω','#d7263d','R'],[345,'R2 100 Ω','#1f9d55','G'],[370,'R3 100 Ω','#2563eb','B']].forEach(([yy,lab,col,l])=>{
+  q+=res(440,370,yy,lab)+ln(370,yy,352,yy)+ledL(352,yy,col)+ln(338,yy,312,yy)+t(356,yy+12,l,{fs:8,fill:col,w:700});
+});
+q+=ln(312,320,312,370)+dot(312,345)+ln(312,370,312,382)+gnd(312,382);
+q+=t(302,326,'D1 · LED RGB',{fs:9,a:'end',w:600})+t(302,340,'cathode commune',{fs:8.5,a:'end',fill:'var(--muted)'});
+// Buzzer
+q+=res(440,370,420,'R4 100 Ω')+ln(370,420,356,420);
+q+=`<circle cx="345" cy="420" r="11" fill="none" stroke="currentColor" stroke-width="1.5"/>`+t(345,421,'BZ',{fs:8,a:'middle'})+t(357,408,'+',{fs:9,w:700});
+q+=ln(334,420,312,420)+ln(312,420,312,428)+gnd(312,428);
+q+=t(302,414,'BZ1 · buzzer',{fs:9,a:'end',w:600})+t(302,428,'passif',{fs:8.5,a:'end',fill:'var(--muted)'});
+
+
+// OLED
+q+=block(800,172,160,64,'U3','OLED SSD1306');
+q+=pinL(800,190,'SCL')+pinL(800,215,'SDA')+pinR(960,190,'VCC')+pinR(960,220,'GND');
+q+=ln(660,190,800,190,C.brown,1.8)+ln(660,215,800,215,C.cyan,1.8);
+q+=ln(960,190,982,190)+tag(982,190,'+3V3',C.red,'r');
+q+=ln(960,220,995,220)+gnd(995,220);
+// RC522
+q+=block(800,252,160,134,'U4','RFID RC522');
+[['MOSI',270],['MISO',295],['SCK',320],['SDA (SS)',345],['RST',370]].forEach(([n,yy])=>{q+=pinL(800,yy,n);});
+q+=pinR(960,290,'3.3V')+pinR(960,320,'GND')+pinR(960,350,'IRQ',1);
+q+=ln(660,270,800,270,C.green,1.8)+ln(660,295,800,295,C.blue,1.8)+ln(660,320,800,320,C.yellow,1.8)+ln(660,345,800,345,C.violet,1.8)+ln(660,370,800,370,C.gray,1.8);
+q+=ln(960,290,982,290)+tag(982,290,'+3V3',C.red,'r');
+q+=ln(960,320,995,320)+gnd(995,320);
+q+=ln(960,350,976,350)+`<path d="M972 346 l8 8 M980 346 l-8 8" stroke="var(--muted)" stroke-width="1.4"/>`;
+// AS608
+q+=block(800,404,160,92,'U5','AS608');
+q+=pinL(800,420,'RX')+pinL(800,445,'TX');
+q+=pinR(960,420,'Vi')+pinR(960,440,'Vt')+pinR(960,460,'GND')+pinR(960,480,'TOUCH',1);
+q+=ln(660,420,800,420,C.pink,1.8)+ln(660,445,800,445,C.teal,1.8);
+q+=ln(960,420,982,420)+tag(982,420,'+3V3',C.red,'r');
+q+=ln(960,440,982,440,'currentColor',1.5,1)+tag(982,440,'+3V3',C.red,'r');
+q+=ln(960,460,995,460)+gnd(995,460);
+q+=ln(960,480,976,480)+`<path d="M972 476 l8 8 M980 476 l-8 8" stroke="var(--muted)" stroke-width="1.4"/>`;
+// net names on the right bus
+[['SCL',190],['SDA',215],['MOSI',270],['MISO',295],['SCK',320],['SS',345],['RST',370],['TX2 → RX',420],['RX2 ← TX',445]].forEach(([n,yy])=>{q+=t(730,yy-8,n,{fs:8,fill:'var(--muted)',a:'middle'});});
+q+=t(370,182,'OUT',{fs:8,fill:'var(--muted)',a:'middle'});
+// title block
+q+=`<rect x="760" y="510" width="280" height="80" fill="none" stroke="currentColor" stroke-width="1.2"/>`+ln(760,536,1040,536,'currentColor',1)+ln(900,536,900,590,'currentColor',1);
+q+=t(772,524,'TripleLock · câblage ESP32',{fs:10.5,w:700,ff:'Space Grotesk, sans-serif'});
+q+=t(772,552,'Feuille 1 / 1',{fs:8.5,fill:'var(--muted)'})+t(772,570,'Rév. D',{fs:9});
+q+=t(912,552,'Date',{fs:8.5,fill:'var(--muted)'})+t(912,570,'06/12/2026',{fs:9});
+document.getElementById('sch').innerHTML=q;
+
+/* ---------- pin table ---------- */
+const rows=[
+ ['AS608 · empreintes'],
+ ['AS608','Vi (V+)','3V3 (rail + droit)','red','3,3 V uniquement'],
+ ['AS608','TX','GPIO16 (RX2)','teal','Le TX du capteur va sur le RX de l’ESP32'],
+ ['AS608','RX','GPIO17 (TX2)','pink',''],
+ ['AS608','GND','GND (rail − droit)','gnd',''],
+ ['AS608','TOUCH','non connecté','','Sortie « doigt posé », pour le réveil (option)'],
+ ['AS608','Vt (3.3VT)','3V3','red','Alimente la détection tactile (option)'],
+ ['RC522 · RFID'],
+ ['RC522','SDA (SS)','GPIO5','violet','Bus SPI (VSPI)'],
+ ['RC522','SCK','GPIO18','yellow',''],
+ ['RC522','MOSI','GPIO23','green',''],
+ ['RC522','MISO','GPIO19','blue',''],
+ ['RC522','IRQ','non connecté','',''],
+ ['RC522','GND','GND','gnd',''],
+ ['RC522','RST','GPIO4','gray',''],
+ ['RC522','3.3V','3V3','red','Jamais en 5 V'],
+ ['OLED SSD1306 · I2C'],
+ ['OLED','VCC','3V3','red','Ordre GND/VCC variable : lis la sérigraphie'],
+ ['OLED','GND','GND','gnd',''],
+ ['OLED','SCL','GPIO22','brown','Adresse I2C 0x3C en général'],
+ ['OLED','SDA','GPIO21','cyan',''],
+ ['PIR HC-SR501'],
+ ['PIR','VCC','5V (rail + gauche)','orange',''],
+ ['PIR','OUT','GPIO35','yellow','Sortie 3,3 V, entrée seule côté ESP32'],
+ ['PIR','GND','GND (rail − gauche)','gnd',''],
+ ['Clavier tactile TTP229 (HW-136)'],
+ ['Clavier','VCC','3V3 (rail + droit, rangée 28)','red','3,3 V obligatoire : en 5 V, SDO enverrait du 5 V à l’ESP32'],
+ ['Clavier','GND','GND (rail − droit, rangée 27)','gnd',''],
+ ['Clavier','SCL','GPIO33 (rangée 10, colonne i)','kscl','Horloge envoyée par l’ESP32'],
+ ['Clavier','SDO','GPIO34 (rangée 7, colonne h)','ksdo','Données des touches, entrée seule côté ESP32'],
+ ['Clavier','OUT1 à OUT8','non connectées','','Servent seulement en mode 8 touches'],
+ ['Clavier','Pastilles TP2 (P1)','reliées','','Active le mode 16 touches'],
+ ['ESP32-CAM · photos de preuve'],
+ ['ESP32-CAM','5V','5V (rail + gauche, rangée 24)','orange','Alimente-la en 5 V, plus stable qu’en 3,3 V'],
+ ['ESP32-CAM','GND','GND (rail − gauche, rangée 26)','gnd',''],
+ ['ESP32-CAM','IO13','GPIO27 (rangée 13 de TripleLock)','lime','Déclenche une photo, même sans WiFi'],
+ ['LED RGB · cathode commune'],
+ ['LED','R','100 Ω → GPIO32','','b9, résistance e9–f9'],
+ ['LED','K (patte longue)','GND','gnd','b10, fil a10 → rail −'],
+ ['LED','G','100 Ω → GPIO25','','b11, résistance e11–f11'],
+ ['LED','B','100 Ω → GPIO26','','b12, résistance e12–f12'],
+ ['Buzzer passif'],
+ ['Buzzer','+','100 Ω → GPIO13','','b16, résistance e16–f16'],
+ ['Buzzer','−','GND','gnd','b18, fil a18 → rail −'],
+ ['Alimentation · MB102'],
+ ['Batterie 9 V','+ / −','Jack du MB102','','Clip 9 V vers jack 5,5 × 2,1'],
+ ['MB102','Sortie +5V','Rail + gauche (rangée 30)','orange','Cavalier de sortie sur 5 V'],
+ ['MB102','Sortie GND','Rail − gauche (rangée 30)','gnd',''],
+ ['MB102','Bouton','Interrupteur général','','OFF pour programmer par USB'],
+ ['ESP32 · alimentation'],
+ ['ESP32','VIN','Rail + gauche (5 V)','orange','5 V venant du MB102'],
+ ['ESP32','3V3','Rail + droit (3,3 V)','red',''],
+ ['ESP32','GND ×2','Rails − gauche et droit','gnd',''],
+];
+const colName={kscl:'marron clair',ksdo:'bleu canard',lime:'vert clair',red:'rouge',orange:'orange',gnd:'noir',yellow:'jaune',green:'vert',blue:'bleu',violet:'violet',gray:'gris',cyan:'cyan',brown:'marron',pink:'rose',teal:'turquoise'};
+document.getElementById('pins').innerHTML=rows.map(r=>{
+  if(r.length===1) return `<tr class="grp"><td colspan="5">${r[0]}</td></tr>`;
+  const [m,p,to,c,n]=r;
+  const fil=c?`<span class="sw" style="background:${C[c]}"></span>${colName[c]}`:'—';
+  return `<tr><td>${m}</td><td class="m">${p}</td><td class="m">${to}</td><td>${fil}</td><td>${n}</td></tr>`;
+}).join('');
+})();
+</script>
+
+</body></html>
