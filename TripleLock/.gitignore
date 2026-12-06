@@ -1,0 +1,9 @@
+# Secrets locaux : ne jamais commiter
+secrets.h
+
+# Fichiers de compilation
+build/
+*.bin
+*.elf
+.vscode/
+.pio/
